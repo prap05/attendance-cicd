@@ -18,13 +18,15 @@ pipeline {
 
         stage('Test') {
             steps {
-                sh 'chmod +x mvnw && ./mvnw test'
+                sh 'chmod +x mvnw'
+                sh './mvnw test'
             }
         }
 
         stage('Build Jar') {
             steps {
-                sh 'chmod +x mvnw && ./mvnw clean package'
+                sh 'chmod +x mvnw'
+                sh './mvnw clean package'
             }
         }
 
@@ -36,9 +38,16 @@ pipeline {
 
         stage('ECR Login') {
             steps {
-                sh '''
-                aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-                '''
+
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-creds'
+                ]]) {
+
+                    sh '''
+                    aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+                    '''
+                }
             }
         }
 
